@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fitness & Workout Tracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        darkBg: '#0f1115',
+                        cardBg: '#181b22',
+                        cardHover: '#212631',
+                        accentOrange: '#f97316',
+                        accentHover: '#ea580c',
+                        borderSubtle: '#2f3642'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #0f1115; color: #f3f4f6; font-family: system-ui, -apple-system, sans-serif; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0f1115; }
+        ::-webkit-scrollbar-thumb { background: #2f3642; border-radius: 3px; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col md:flex-row">
+
+    <!-- SIDEBAR NAVIGATION -->
+    <aside class="w-full md:w-64 bg-cardBg border-r border-borderSubtle flex flex-col justify-between p-6">
+        <div>
+            <div class="flex items-center space-x-3 mb-8">
+                <div class="w-9 h-9 rounded-xl bg-accentOrange flex items-center justify-center font-bold text-white text-lg shadow-lg shadow-orange-500/20">⚡</div>
+                <div>
+                    <h1 class="font-bold tracking-wide text-white text-sm">FITNESS & WORKOUT</h1>
+                    <p class="text-xs text-zinc-400">Recomp OS v2.0</p>
+                </div>
+            </div>
+
+            <nav class="space-y-1">
+                <button onclick="switchTab('dashboard')" id="nav-dashboard" class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium transition-all bg-accentOrange text-white shadow-md shadow-orange-500/20">
+                    <span>📊</span><span>Dashboard</span>
+                </button>
+                <button onclick="switchTab('log')" id="nav-log" class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-zinc-400 hover:text-white hover:bg-cardHover">
+                    <span>📝</span><span>Workout Log</span>
+                </button>
+                <button onclick="switchTab('charts')" id="nav-charts" class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-zinc-400 hover:text-white hover:bg-cardHover">
+                    <span>📈</span><span>Progress Charts</span>
+                </button>
+            </nav>
+        </div>
+
+        <div class="pt-6 border-t border-borderSubtle text-xs text-zinc-500 space-y-2">
+            <div class="flex justify-between items-center">
+                <span>Goal: 74 kg</span>
+                <span class="text-accentOrange font-bold">83.0 → 74.0 kg</span>
+            </div>
+            <button onclick="exportData()" class="w-full mt-2 py-2 px-3 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded-lg text-xs font-medium transition">Export Backup</button>
+        </div>
+    </aside>
+
+    <!-- MAIN CONTENT AREA -->
+    <main class="flex-1 p-6 md:p-10 overflow-y-auto">
+
+        <!-- DASHBOARD VIEW -->
+        <div id="view-dashboard" class="space-y-8">
+            <!-- TOP KPI CARDS -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div class="bg-cardBg border border-borderSubtle p-5 rounded-2xl shadow-sm">
+                    <p class="text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-1">Workouts This Month</p>
+                    <div class="flex items-baseline justify-between">
+                        <span id="kpi-workouts" class="text-3xl font-extrabold text-white">18</span>
+                        <span class="text-accentOrange text-sm font-bold">🔥 On Track</span>
+                    </div>
+                </div>
+                <div class="bg-cardBg border border-borderSubtle p-5 rounded-2xl shadow-sm">
+                    <p class="text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-1">Total Active Mins</p>
+                    <div class="flex items-baseline justify-between">
+                        <span id="kpi-mins" class="text-3xl font-extrabold text-white">1,320</span>
+                        <span class="text-zinc-500 text-xs">Mins</span>
+                    </div>
+                </div>
+                <div class="bg-cardBg border border-borderSubtle p-5 rounded-2xl shadow-sm cursor-pointer hover:border-accentOrange transition" onclick="promptWeightUpdate()">
+                    <p class="text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-1">Current Weight</p>
+                    <div class="flex items-baseline justify-between">
+                        <span id="kpi-weight" class="text-3xl font-extrabold text-white">83.0</span>
+                        <span class="text-accentOrange text-xs font-bold">kg (Edit)</span>
+                    </div>
+                </div>
+                <div class="bg-cardBg border border-borderSubtle p-5 rounded-2xl shadow-sm">
+                    <p class="text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-1">Habits & Streak</p>
+                    <div class="flex items-baseline justify-between">
+                        <span class="text-3xl font-extrabold text-white">24</span>
+                        <span class="text-orange-400 text-sm font-bold">Days ⚡</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- WEEKLY WORKOUT PLAN -->
+            <div class="bg-cardBg border border-borderSubtle p-6 rounded-2xl">
+                <h3 class="text-base font-bold text-white mb-4">WEEKLY WORKOUT PLAN</h3>
+                <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3" id="weekly-plan-grid">
+                    <!-- Injected via JS -->
+                </div>
+            </div>
+
+            <!-- PROGRESS OVERVIEW & RECENT WORKOUTS -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Donut & Stats -->
+                <div class="bg-cardBg border border-borderSubtle p-6 rounded-2xl flex flex-col justify-between">
+                    <div>
+                        <h3 class="text-base font-bold text-white mb-2">PROGRESS OVERVIEW</h3>
+                        <p class="text-xs text-zinc-400">Monthly recomposition goal completion</p>
+                    </div>
+                    <div class="relative w-40 h-40 mx-auto my-4 flex items-center justify-center">
+                        <canvas id="goalDonutChart"></canvas>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
+                            <span class="text-2xl font-extrabold text-white">68%</span>
+                            <span class="text-[10px] text-zinc-400">Goal Complete</span>
+                        </div>
+                    </div>
+                    <div class="text-center text-xs text-zinc-400">Target Weight: <strong class="text-white">74.0 kg</strong> (Current: <span id="current-wt-sub">83.0</span> kg)</div>
+                </div>
+
+                <!-- Recent Workouts Table -->
+                <div class="lg:col-span-2 bg-cardBg border border-borderSubtle p-6 rounded-2xl flex flex-col justify-between">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-base font-bold text-white">RECENT WORKOUTS</h3>
+                        <button onclick="switchTab('log')" class="text-xs text-accentOrange hover:underline font-semibold">+ Log New Session</button>
+                    </div>
+                    <div class="overflow-x-auto flex-1">
+                        <table class="w-full text-left text-xs">
+                            <thead>
+                                <tr class="border-b border-borderSubtle text-zinc-400">
+                                    <th class="pb-3 font-semibold">DATE</th>
+                                    <th class="pb-3 font-semibold">WORKOUT</th>
+                                    <th class="pb-3 font-semibold">TYPE</th>
+                                    <th class="pb-3 font-semibold">DURATION</th>
+                                    <th class="pb-3 font-semibold">VOLUME</th>
+                                </tr>
+                            </thead>
+                            <tbody id="dashboard-recent-table" class="divide-y divide-borderSubtle text-zinc-300">
+                                <!-- Injected via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- WORKOUT LOG VIEW -->
+        <div id="view-log" class="space-y-6 hidden">
+            <div class="flex justify-between items-center">
+                <div>
+                    <h2 class="text-xl font-bold text-white">Session-on-Session Workout Log</h2>
+                    <p class="text-xs text-zinc-400">Record your gym lifts, football, and BJJ sessions to track progression.</p>
+                </div>
+                <button onclick="openLogModal()" class="bg-accentOrange hover:bg-accentHover text-white px-4 py-2.5 rounded-xl text-xs font-bold transition shadow-lg shadow-orange-500/20">+ Log Session</button>
+            </div>
+
+            <!-- Full Log Table -->
+            <div class="bg-cardBg border border-borderSubtle rounded-2xl overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead class="bg-zinc-900/50 border-b border-borderSubtle text-zinc-400">
+                            <tr>
+                                <th class="p-4">Date</th>
+                                <th class="p-4">Session Type</th>
+                                <th class="p-4">Exercise</th>
+                                <th class="p-4">Sets</th>
+                                <th class="p-4">Reps / Mins</th>
+                                <th class="p-4">Weight (kg)</th>
+                                <th class="p-4">Total Volume</th>
+                                <th class="p-4">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="full-log-table" class="divide-y divide-borderSubtle text-zinc-300">
+                            <!-- Injected via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- PROGRESS CHARTS VIEW -->
+        <div id="view-charts" class="space-y-6 hidden">
+            <div>
+                <h2 class="text-xl font-bold text-white">Monthly Analytics & Pie Charts</h2>
+                <p class="text-xs text-zinc-400">Visualizing training volume distribution and muscle focus.</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="bg-cardBg border border-borderSubtle p-6 rounded-2xl flex flex-col items-center">
+                    <h3 class="text-sm font-bold text-white mb-4 self-start">Training Volume by Category</h3>
+                    <div class="w-64 h-64 relative">
+                        <canvas id="categoryPieChart"></canvas>
+                    </div>
+                </div>
+                <div class="bg-cardBg border border-borderSubtle p-6 rounded-2xl flex flex-col items-center">
+                    <h3 class="text-sm font-bold text-white mb-4 self-start">Time Allocation (Gym vs Sports)</h3>
+                    <div class="w-64 h-64 relative">
+                        <canvas id="timePieChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- LOG MODAL -->
+    <div id="log-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-cardBg border border-borderSubtle max-w-md w-full p-6 rounded-2xl space-y-4">
+            <h3 class="text-base font-bold text-white">Log Workout / Sport Session</h3>
+            <div class="space-y-3 text-xs">
+                <div>
+                    <label class="block text-zinc-400 mb-1">Date</label>
+                    <input type="date" id="modal-date" class="w-full bg-zinc-900 border border-borderSubtle rounded-xl p-2.5 text-white">
+                </div>
+                <div>
+                    <label class="block text-zinc-400 mb-1">Session Type</label>
+                    <select id="modal-type" class="w-full bg-zinc-900 border border-borderSubtle rounded-xl p-2.5 text-white">
+                        <option value="Upper A">Upper A (Pull-ups & Push)</option>
+                        <option value="Lower Back">Lower Body & Lower Back</option>
+                        <option value="Football">Football (Sport)</option>
+                        <option value="BJJ">BJJ (Sport)</option>
+                        <option value="Upper B">Upper B (Back & Shoulders)</option>
+                        <option value="Play/Run">Gym Play Day / Run</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-zinc-400 mb-1">Exercise Name</label>
+                    <input type="text" id="modal-exercise" placeholder="e.g. Pull-Ups, RDLs, Football" class="w-full bg-zinc-900 border border-borderSubtle rounded-xl p-2.5 text-white" value="Pull-Ups">
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                    <div>
+                        <label class="block text-zinc-400 mb-1">Sets</label>
+                        <input type="number" id="modal-sets" value="4" class="w-full bg-zinc-900 border border-borderSubtle rounded-xl p-2.5 text-white">
+                    </div>
+                    <div>
+                        <label class="block text-zinc-400 mb-1">Reps / Mins</label>
+                        <input type="number" id="modal-reps" value="10" class="w-full bg-zinc-900 border border-borderSubtle rounded-xl p-2.5 text-white">
+                    </div>
+                    <div>
+                        <label class="block text-zinc-400 mb-1">Weight (kg)</label>
+                        <input type="number" id="modal-weight" value="0" class="w-full bg-zinc-900 border border-borderSubtle rounded-xl p-2.5 text-white">
+                    </div>
+                </div>
+            </div>
+            <div class="flex space-x-3 pt-2">
+                <button onclick="closeLogModal()" class="flex-1 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 py-2.5 rounded-xl font-medium transition">Cancel</button>
+                <button onclick="saveWorkout()" class="flex-1 bg-accentOrange hover:bg-accentHover text-white py-2.5 rounded-xl font-bold transition">Save Session</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Default LocalStorage State initialization
+        let state = JSON.parse(localStorage.getItem('fitness_tracker_state')) || {
+            currentWeight: 83.0,
+            workouts: [
+                { id: 1, date: '2026-12-02', type: 'Upper A', exercise: 'Pull-Ups', sets: 4, reps: 8, weight: 0, volume: 32 },
+                { id: 2, date: '2026-12-01', type: 'Lower Back', exercise: 'Romanian Deadlifts (RDLs)', sets: 4, reps: 10, weight: 75, volume: 3000 },
+                { id: 3, date: '2026-11-29', type: 'Football', exercise: 'Football Match', sets: 1, reps: 60, weight: 0, volume: 60 },
+                { id: 4, date: '2026-11-28', type: 'BJJ', exercise: 'Brazilian Jiu-Jitsu Class', sets: 1, reps: 60, weight: 0, volume: 60 },
+                { id: 5, date: '2026-11-27', type: 'Upper B', exercise: 'Lat Pulldowns', sets: 4, reps: 12, weight: 55, volume: 2640 }
+            ],
+            weeklyPlan: [
+                { day: 'MON', title: 'Upper A', type: 'Strength', done: true },
+                { day: 'TUE', title: 'Football', type: 'Sport', done: true },
+                { day: 'WED', title: 'Lower Back', type: 'Strength', done: true },
+                { day: 'THU', title: 'BJJ', type: 'Sport', done: false },
+                { day: 'FRI', title: 'Upper B', type: 'Strength', done: false },
+                { day: 'SAT', title: 'Play / Run', type: 'Cardio', done: false },
+                { day: 'SUN', title: 'Rest', type: 'Recovery', done: true }
+            ]
+        };
+
+        let donutChartInstance = null;
+        let categoryPieInstance = null;
+        let timePieInstance = null;
+
+        function saveState() {
+            localStorage.setItem('fitness_tracker_state', JSON.stringify(state));
+            renderAll();
+        }
+
+        function switchTab(tabId) {
+            ['dashboard', 'log', 'charts'].forEach(t => {
+                document.getElementById(`view-${t}`).classList.add('hidden');
+                document.getElementById(`nav-${t}`).className = "w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-zinc-400 hover:text-white hover:bg-cardHover";
+            });
+            document.getElementById(`view-${tabId}`).classList.remove('hidden');
+            document.getElementById(`nav-${tabId}`).className = "w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium transition-all bg-accentOrange text-white shadow-md shadow-orange-500/20";
+            if(tabId === 'charts') renderCharts();
+        }
+
+        function renderAll() {
+            document.getElementById('kpi-weight').innerText = state.currentWeight.toFixed(1);
+            document.getElementById('current-wt-sub').innerText = state.currentWeight.toFixed(1);
+            document.getElementById('kpi-workouts').innerText = state.workouts.length;
+
+            // Render Weekly Plan
+            const planGrid = document.getElementById('weekly-plan-grid');
+            planGrid.innerHTML = state.weeklyPlan.map((p, i) => `
+                <div class="bg-zinc-900/60 border ${p.done ? 'border-accentOrange/50' : 'border-borderSubtle'} p-3.5 rounded-xl flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-xs font-bold text-zinc-400">${p.day}</span>
+                            <button onclick="togglePlan(${i})" class="w-5 h-5 rounded-full ${p.done ? 'bg-accentOrange text-white' : 'bg-zinc-800 text-zinc-500'} flex items-center justify-center text-[10px] font-bold">✓</button>
+                        </div>
+                        <p class="text-xs font-bold text-white truncate">${p.title}</p>
+                    </div>
+                    <span class="text-[10px] text-zinc-500 mt-2">${p.type}</span>
+                </div>
+            `).join('');
+
+            // Render Recent & Full Tables
+            const recentHtml = state.workouts.slice(0, 5).map(w => `
+                <tr>
+                    <td class="py-3 text-zinc-400">${w.date}</td>
+                    <td class="py-3 font-semibold text-white">${w.exercise}</td>
+                    <td class="py-3"><span class="px-2 py-0.5 bg-zinc-800 rounded-md text-[10px] text-zinc-300">${w.type}</span></td>
+                    <td class="py-3">${w.weight > 0 ? `${w.sets} sets × ${w.reps} reps` : `${w.reps} mins`}</td>
+                    <td class="py-3 font-medium text-accentOrange">${w.volume.toLocaleString()}</td>
+                </tr>
+            `).join('');
+            document.getElementById('dashboard-recent-table').innerHTML = recentHtml;
+
+            const fullHtml = state.workouts.map((w, idx) => `
+                <tr class="hover:bg-zinc-900/40">
+                    <td class="p-4 text-zinc-400">${w.date}</td>
+                    <td class="p-4"><span class="px-2 py-1 bg-zinc-800 rounded-md text-[10px] text-zinc-300">${w.type}</span></td>
+                    <td class="p-4 font-bold text-white">${w.exercise}</td>
+                    <td class="p-4">${w.sets}</td>
+                    <td class="p-4">${w.reps}</td>
+                    <td class="p-4">${w.weight > 0 ? w.weight + ' kg' : 'Bodyweight'}</td>
+                    <td class="p-4 font-bold text-accentOrange">${w.volume.toLocaleString()}</td>
+                    <td class="p-4"><button onclick="deleteWorkout(${idx})" class="text-zinc-500 hover:text-red-400 text-xs">Delete</button></td>
+                </tr>
+            `).join('');
+            document.getElementById('full-log-table').innerHTML = fullHtml;
+        }
+
+        function togglePlan(index) {
+            state.weeklyPlan[index].done = !state.weeklyPlan[index].done;
+            saveState();
+        }
+
+        function promptWeightUpdate() {
+            let newW = prompt("Enter your current weight in kg:", state.currentWeight);
+            if(newW && !isNaN(newW)) {
+                state.currentWeight = parseFloat(newW);
+                saveState();
+            }
+        }
+
+        function openLogModal() {
+            document.getElementById('modal-date').value = new Date().toISOString().split('T')[0];
+            document.getElementById('log-modal').classList.remove('hidden');
+            document.getElementById('log-modal').classList.add('flex');
+        }
+
+    function closeLogModal() {
+            document.getElementById('log-modal').classList.remove('flex');
+            document.getElementById('log-modal').classList.add('hidden');
+        }
+
+        function saveWorkout() {
+            let date = document.getElementById('modal-date').value;
+            let type = document.getElementById('modal-type').value;
+            let exercise = document.getElementById('modal-exercise').value;
+            let sets = parseInt(document.getElementById('modal-sets').value) || 1;
+            let reps = parseInt(document.getElementById('modal-reps').value) || 1;
+            let weight = parseFloat(document.getElementById('modal-weight').value) || 0;
+            let volume = weight > 0 ? sets * reps * weight : sets * reps;
+
+            state.workouts.unshift({ id: Date.now(), date, type, exercise, sets, reps, weight, volume });
+            saveState();
+            closeLogModal();
+        }
+
+        function deleteWorkout(index) {
+            state.workouts.splice(index, 1);
+            saveState();
+        }
+
+        function exportData() {
+            let dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(state, null, 2));
+            let dlAnchor = document.createElement('a');
+            dlAnchor.setAttribute("href", dataStr);
+            dlAnchor.setAttribute("download", "fitness_tracker_backup.json");
+            document.body.appendChild(dlAnchor);
+            dlAnchor.click();
+            dlAnchor.remove();
+        }
+
+        function renderCharts() {
+            // Donut Goal Chart
+            const ctxDonut = document.getElementById('goalDonutChart').getContext('2d');
+            if(donutChartInstance) donutChartInstance.destroy();
+            donutChartInstance = new Chart(ctxDonut, {
+                type: 'doughnut',
+                data: {
+                    datasets: [{
+                        data: [68, 32],
+                        backgroundColor: ['#f97316', '#27272a'],
+                        borderWidth: 0
+                    }]
+                },
+                options: { cutout: '75%', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { enabled: false } } }
+            });
+
+            // Category Pie Chart
+            const ctxCat = document.getElementById('categoryPieChart').getContext('2d');
+            if(categoryPieInstance) categoryPieInstance.destroy();
+            categoryPieInstance = new Chart(ctxCat, {
+                type: 'pie',
+                data: {
+                    labels: ['Back & Pull', 'Lower Back & Post.', 'Chest & Shoulders', 'Sports (Football/BJJ)'],
+                    datasets: [{
+                        data: [35, 25, 20, 20],
+                        backgroundColor: ['#f97316', '#fb923c', '#ea580c', '#3f3f46'],
+                        borderWidth: 0
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: '#a1a1aa', boxWidth: 12, font: { size: 11 } } } } }
+            });
+
+            // Time Allocation Pie Chart
+            const ctxTime = document.getElementById('timePieChart').getContext('2d');
+            if(timePieInstance) timePieInstance.destroy();
+            timePieInstance = new Chart(ctxTime, {
+                type: 'pie',
+                data: {
+                    labels: ['Gym Lifting (4 Days)', 'Football (1 Hr)', 'BJJ (1 Hr)'],
+                    datasets: [{
+                        data: [65, 17, 18],
+                        backgroundColor: ['#f97316', '#fb923c', '#27272a'],
+                        borderWidth: 0
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: '#a1a1aa', boxWidth: 12, font: { size: 11 } } } } }
+            });
+        }
+
+        renderAll();
+    </script>
+</body>
+</html>
